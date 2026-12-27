@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Новости MouseMoon</title>
+<meta name="description" content="Новости и обновления сервера MouseMoon">
+<link rel="icon" href="images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Pixelify+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#d8b866;--gold2:#8a7340;--line:#6b5a33;--text:#ede6d3;--soft:#c9c0aa;--dim:#9a927e;--panel:#1f1b12;--panel2:#17140f}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;color:var(--text);background:#0b0a08;font:17px/1.6 "Golos Text",system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#0b0a08a6,#0b0a08f2 70%),url(images/background.jpg) center/cover}
+.wrap{width:min(920px,100% - 32px);margin-inline:auto}
+header{display:flex;align-items:center;gap:16px;padding:40px 0 18px;border-bottom:4px solid var(--gold)}
+header img{width:72px;height:72px;image-rendering:pixelated;border:2px solid var(--gold2);background:#241c10;padding:4px}
+h1,h2,h3,.tag{font-family:"Pixelify Sans","Golos Text",sans-serif;font-weight:600;line-height:1.2}
+h1{margin:0;font-size:clamp(30px,6vw,44px)}
+header p{margin:2px 0 0;color:var(--gold)}
+main{padding:28px 0 56px;display:grid;gap:24px}
+article{background:var(--panel);border:2px solid var(--line)}
+article:target{border-color:var(--gold)}
+article>img{display:block;width:100%;aspect-ratio:24/10;object-fit:cover;border-bottom:2px solid var(--line)}
+.in{padding:20px 24px 24px}
+.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:var(--dim);font-size:15px}
+.tag{border:2px solid var(--gold2);background:var(--panel2);color:var(--gold);padding:1px 10px 3px}
+h2{margin:10px 0 8px;font-size:28px;text-wrap:balance}
+h2 a{color:inherit;text-decoration:none}h2 a:hover,h2 a:focus-visible{color:var(--gold)}
+h3{margin:22px 0 6px;font-size:21px;color:var(--gold)}
+.in p{margin:0 0 10px;color:var(--soft);max-width:68ch;overflow-wrap:anywhere}
+ul{margin:4px 0 12px;padding:0;list-style:none;color:var(--soft)}
+li{position:relative;padding-left:20px;margin:4px 0}li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;background:var(--gold)}
+.note{padding:28px;text-align:center;color:var(--soft);background:var(--panel);border:2px solid var(--line)}
+footer{color:var(--dim);font-size:14px;padding-bottom:32px}
+@media(max-width:560px){header{padding-top:24px}header img{width:56px;height:56px}.in{padding:16px}h2{font-size:24px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="wrap"><img src="images/logo.png" alt=""><div><h1>MouseMoon</h1><p>Новости и обновления</p></div></header>
+<main class="wrap" id="list"><div class="note">Загружаю новости...</div></main>
+<footer class="wrap">Эти же новости видны в главном меню игры.</footer>
+<script>
+const list=document.getElementById('list');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const safe=u=>{try{const x=new URL(u,location.href);return /^https?:$/.test(x.protocol)?x.href:''}catch{return''}};
+const clean=s=>String(s??'').replace(/§./g,'').replace(/\*\*/g,'').trim();
+const date=d=>{const x=new Date(String(d).slice(0,10)+'T12:00:00');return isNaN(x)?String(d||''):x.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})};
+function body(box,text){let ul=null;for(const raw of [].concat(text||[]).join('\n').split('\n')){const l=clean(raw);
+  if(/^[-*•]\s+/.test(l)){if(!ul)box.append(ul=el('ul'));ul.append(el('li','',l.replace(/^[-*•]\s+/,'')));continue}
+  ul=null;if(!l)continue;box.append(/^#/.test(l)?el('h3','',l.replace(/^#+\s*/,'')):el('p','',l))}}
+fetch('news.json?t='+Math.floor(Date.now()/60000)).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(j=>{
+  const news=(Array.isArray(j)?j:j.news||[]).filter(n=>n.title&&!n.hidden).map((n,i)=>({...n,i})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||a.i-b.i);
+  list.replaceChildren();
+  if(!news.length)list.append(el('div','note','Новостей пока нет.'));
+  for(const n of news){const a=el('article');a.id=n.id||(n.date||'')+'-'+n.title;
+    if(n.image&&safe(n.image)){const im=el('img');im.src=safe(n.image);im.alt='';im.loading='lazy';im.onerror=()=>im.remove();a.append(im)}
+    const b=el('div','in'),m=el('div','meta');if(n.tag)m.append(el('span','tag',clean(n.tag)));m.append(el('time','',date(n.date)));
+    const h=el('h2'),k=el('a','',clean(n.title));k.href='#'+encodeURIComponent(a.id);h.append(k);b.append(m,h);
+    body(b,n.text&&n.text.length?n.text:n.summary);a.append(b);list.append(a)}
+  if(location.hash){const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(t){location.hash='';location.hash=t.id;t.scrollIntoView()}}
+}).catch(e=>{list.replaceChildren(el('div','note',e instanceof SyntaxError?'В news.json ошибка: '+e.message:'Не удалось загрузить новости. Обновите страницу чуть позже.'))});
+</script>
+</body>
+</html>
